@@ -1,0 +1,97 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+enum BillStatus {
+  Unpaid
+  Paid
+  Cancelled
+}
+
+model Owner {
+  id           Int      @id @default(autoincrement())
+  username     String   @unique
+  passwordHash String
+  createdAt    DateTime @default(now())
+}
+
+model Settings {
+  id             Int      @id @default(1)
+  companyName    String
+  address        String
+  phones         String
+  email          String
+  gstin          String
+  pan            String
+  bankName       String
+  accountNo      String
+  ifsc           String
+  signatureImage String   @default("")
+  nextBillNo     Int      @default(1521)
+  showGst        Boolean  @default(false)
+  noteText       String
+  sampleActive   Boolean  @default(true)
+  updatedAt      DateTime @updatedAt
+}
+
+model Customer {
+  id        Int      @id @default(autoincrement())
+  name      String
+  city      String
+  gstNo     String   @default("")
+  phone     String   @default("")
+  isSample  Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  bills     Bill[]
+
+  @@index([name, city])
+}
+
+model Bill {
+  id                   Int        @id @default(autoincrement())
+  billNo               Int        @unique
+  billDate             String
+  customerId           Int?
+  customer             Customer?  @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  customerNameSnapshot String
+  customerCitySnapshot String
+  partyGstSnapshot     String     @default("")
+  paymentMode          String
+  status               BillStatus @default(Unpaid)
+  showGst              Boolean    @default(false)
+  totalWeightKg        Decimal
+  totalFreight         Int
+  amountInWords        String
+  issuerJson           String
+  isSample             Boolean    @default(false)
+  createdAt            DateTime   @default(now())
+  updatedAt            DateTime   @updatedAt
+  items                BillItem[]
+
+  @@index([billDate, billNo])
+  @@index([status])
+}
+
+model BillItem {
+  id          Int     @id @default(autoincrement())
+  billId      Int
+  bill        Bill    @relation(fields: [billId], references: [id], onDelete: Cascade)
+  sortOrder   Int
+  gcDate      String
+  gcNoteNo    String
+  fromPlace   String
+  toPlace     String
+  packages    String
+  particulars String
+  weightKg    Decimal
+  ratePerTon  Decimal
+  amount      Int
+
+  @@index([billId, sortOrder])
+}
